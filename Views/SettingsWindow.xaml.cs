@@ -9,16 +9,12 @@ using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.Win32;
 using Windows.UI;
 
 namespace BrightFlyout.Views;
 
 public sealed partial class SettingsWindow : Window
 {
-    private const string StartupRegistryKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string StartupValueName = "BrightFlyout";
-
     private readonly App _app;
     private readonly SettingsService _settings;
     private readonly IntPtr _hwnd;
@@ -72,7 +68,7 @@ public sealed partial class SettingsWindow : Window
     {
         StepNumberBox.Value = _settings.BrightnessStep;
         DurationNumberBox.Value = _settings.OsdDurationMs / 1000.0;
-        StartupToggle.IsOn = IsStartupEnabled();
+        StartupToggle.IsOn = StartupService.IsEnabled();
         VkDownTextBox.Text = _settings.BrightnessDownVk;
         VkUpTextBox.Text = _settings.BrightnessUpVk;
         ThemeComboBox.SelectedIndex = (int)_settings.Theme;
@@ -215,7 +211,10 @@ public sealed partial class SettingsWindow : Window
     {
         if (!_initializing)
         {
-            SetStartupEnabled(StartupToggle.IsOn);
+            StartupService.SetEnabled(StartupToggle.IsOn);
+            // Reflect the authoritative state (StartupTask.RequestEnableAsync can
+            // be declined by the user or overridden by policy).
+            StartupToggle.IsOn = StartupService.IsEnabled();
             _settings.RunAtStartup = StartupToggle.IsOn;
         }
     }
@@ -334,31 +333,4 @@ public sealed partial class SettingsWindow : Window
         _app.OnSettingsWindowClosed();
     }
 
-    private static bool IsStartupEnabled()
-    {
-        using var key = Registry.CurrentUser.OpenSubKey(StartupRegistryKey, writable: false);
-        return key?.GetValue(StartupValueName) is not null;
-    }
-
-    private static void SetStartupEnabled(bool enabled)
-    {
-        using var key = Registry.CurrentUser.OpenSubKey(StartupRegistryKey, writable: true);
-        if (key is null)
-        {
-            return;
-        }
-
-        if (enabled)
-        {
-            var path = Environment.ProcessPath;
-            if (!string.IsNullOrEmpty(path))
-            {
-                key.SetValue(StartupValueName, $"\"{path}\"");
-            }
-        }
-        else
-        {
-            key.DeleteValue(StartupValueName, throwOnMissingValue: false);
-        }
-    }
 }

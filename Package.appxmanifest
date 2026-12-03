@@ -2,8 +2,9 @@
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap rescap">
+  IgnorableNamespaces="uap uap5 rescap">
 
   <Identity
     Name="BrightFlyout"
@@ -36,6 +37,17 @@
         Square44x44Logo="Assets\Square44x44Logo.png">
         <uap:DefaultTile ShortName="BrightFlyout" />
       </uap:VisualElements>
+      <Extensions>
+        <!-- Packaged apps can't use the Run registry key: the WindowsApps path
+             is version-baked and not directly launchable. StartupTask is the
+             supported mechanism (managed by Windows, listed in Task Manager). -->
+        <uap5:Extension Category="windows.startupTask">
+          <uap5:StartupTask
+            TaskId="BrightFlyoutStartup"
+            Enabled="false"
+            DisplayName="BrightFlyout" />
+        </uap5:Extension>
+      </Extensions>
     </Application>
   </Applications>
 
